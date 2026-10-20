@@ -9,11 +9,18 @@ environment:
   flutter: ">=3.24.5"
 
 dependencies:
+  crypto: ^3.0.0
   ffi: ^2.0.2
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
   meta: ^1.9.1
+  path: ^1.9.0
 
 dev_dependencies:
   ffigen: ">=8.0.2 <23.0.0"
+  flutter_test:
+    sdk: flutter
   mocktail: ^1.0.0
   # Used by integration tests under test/integration/ for FakePatchServer.
   # Not part of the package's public API or runtime dependencies.
