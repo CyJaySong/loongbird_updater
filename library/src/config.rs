@@ -184,7 +184,9 @@ pub fn current_arch() -> &'static str {
 pub fn current_platform() -> &'static str {
     #[cfg(target_os = "macos")]
     static PLATFORM: &str = "macos";
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", target_env = "ohos"))]
+    static PLATFORM: &str = "ohos";
+    #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
     static PLATFORM: &str = "linux";
     #[cfg(target_os = "windows")]
     static PLATFORM: &str = "windows";
