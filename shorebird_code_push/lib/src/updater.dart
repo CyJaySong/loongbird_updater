@@ -1,5 +1,6 @@
 import 'dart:ffi' as ffi;
 import 'dart:ffi';
+import 'dart:io' show Platform;
 
 import 'package:ffi/ffi.dart';
 import 'package:meta/meta.dart';
@@ -16,8 +17,24 @@ class Updater {
 
   /// The ffi bindings to the Updater library.
   @visibleForTesting
-  static UpdaterBindings bindings =
-      UpdaterBindings(ffi.DynamicLibrary.process());
+  static UpdaterBindings bindings = UpdaterBindings(_openUpdaterLibrary());
+
+  static ffi.DynamicLibrary _openUpdaterLibrary() {
+    // On OpenHarmony/HarmonyOS, NAPI loads libflutter.so with RTLD_LOCAL, so
+    // DynamicLibrary.process() (dlsym(RTLD_DEFAULT, ...)) cannot see exported
+    // shorebird_* symbols unless libflutter.so is opened explicitly.
+    if (Platform.operatingSystem == 'ohos') {
+      try {
+        return ffi.DynamicLibrary.open('libflutter.so');
+        // DynamicLibrary.open throws ArgumentError when the library cannot be
+        // opened.
+        // ignore: avoid_catching_errors
+      } on ArgumentError {
+        // Fall back to process() if libflutter.so is statically linked.
+      }
+    }
+    return ffi.DynamicLibrary.process();
+  }
 
   /// The currently active patch number.
   int currentPatchNumber() => bindings.shorebird_current_boot_patch_number();

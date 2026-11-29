@@ -685,11 +685,14 @@ fn patch_base(config: &UpdateConfig) -> anyhow::Result<Box<dyn ReadSeek>> {
     crate::android::open_base_lib(&config.libapp_path, "libapp.so")
 }
 
-// On Apple platforms the engine supplies the base: just the Dart snapshot
-// regions of the app binary, which patches are diffed against. The rest of the
-// binary (Mach-O headers, code signature) can change after release, e.g. when
-// the app is re-signed for notarization or the Mac App Store.
-#[cfg(all(not(test), target_os = "ios"))]
+// On Apple and OHOS platforms the engine supplies the base: just the Dart
+// snapshot regions of the app binary, which patches are diffed against. The
+// rest of the binary (headers, code signature) can change after release, e.g.
+// when the app is re-signed for store distribution.
+#[cfg(all(
+    not(test),
+    any(target_os = "ios", all(target_os = "linux", target_env = "ohos"))
+))]
 fn patch_base(config: &UpdateConfig) -> anyhow::Result<Box<dyn ReadSeek>> {
     config.file_provider.open()
 }
@@ -720,7 +723,8 @@ fn macos_patch_base(
     not(test),
     not(target_os = "ios"),
     not(target_os = "macos"),
-    not(target_os = "android")
+    not(target_os = "android"),
+    not(all(target_os = "linux", target_env = "ohos"))
 ))]
 fn patch_base(config: &UpdateConfig) -> anyhow::Result<Box<dyn ReadSeek>> {
     let file = fs::File::open(&config.libapp_path)

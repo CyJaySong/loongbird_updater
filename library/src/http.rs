@@ -101,11 +101,19 @@ pub fn ureq_send(request: &Request, handler: &mut dyn ResponseHandler) -> anyhow
     // Statuses are the caller's to judge, so ureq must not turn 4xx/5xx into
     // errors.
     static AGENT: std::sync::LazyLock<ureq::Agent> = std::sync::LazyLock::new(|| {
+        // OpenHarmony does not ship standard Linux /etc/ssl/certs paths, so use
+        // the bundled Mozilla roots on OHOS while keeping PlatformVerifier on
+        // desktop Linux and Windows.
+        #[cfg(all(target_os = "linux", target_env = "ohos"))]
+        let root_certs = RootCerts::WebPki;
+        #[cfg(not(all(target_os = "linux", target_env = "ohos")))]
+        let root_certs = RootCerts::PlatformVerifier;
+
         ureq::Agent::config_builder()
             .http_status_as_error(false)
             .tls_config(
                 TlsConfig::builder()
-                    .root_certs(RootCerts::PlatformVerifier)
+                    .root_certs(root_certs)
                     .unversioned_rustls_crypto_provider(std::sync::Arc::new(tls_crypto_provider()))
                     .build(),
             )
